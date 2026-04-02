@@ -27,6 +27,10 @@ class Edit extends Component
 
     public $featured_image_file;
 
+    public $video_url;
+
+    public $video_file;
+
     public $is_published = false;
 
     public function mount(Article $article)
@@ -37,6 +41,7 @@ class Edit extends Component
         $this->category_id = $article->category_id;
         $this->content = $article->content;
         $this->featured_image = $article->featured_image;
+        $this->video_url = $article->video_url;
         $this->is_published = $article->is_published;
     }
 
@@ -54,6 +59,8 @@ class Edit extends Component
             'category_id' => 'nullable|exists:categories,id',
             'featured_image' => 'nullable|url|max:2048',
             'featured_image_file' => 'nullable|image|max:2048',
+            'video_url' => 'nullable|url|max:2048',
+            'video_file' => 'nullable|file|mimes:mp4,webm,ogg|max:51200',
         ]);
 
         $imageUrl = $this->featured_image;
@@ -62,12 +69,19 @@ class Edit extends Component
             $imageUrl = Storage::url($path);
         }
 
+        $videoUrl = $this->video_url;
+        if ($this->video_file) {
+            $path = $this->video_file->store('articles/videos', 'public');
+            $videoUrl = Storage::url($path);
+        }
+
         $this->article->update([
             'title' => $this->title,
             'slug' => $this->slug,
             'content' => $this->content,
             'category_id' => $this->category_id,
             'featured_image' => $imageUrl,
+            'video_url' => $videoUrl,
             'is_published' => $this->is_published,
             'published_at' => $this->is_published && ! $this->article->published_at ? now() : $this->article->published_at,
         ]);

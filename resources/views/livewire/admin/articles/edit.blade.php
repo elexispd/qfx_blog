@@ -107,6 +107,32 @@
                                 </div>
                             @endif
                         </div>
+                        <label class="block text-sm font-bold text-slate-900 mb-3 uppercase tracking-wider">Featured Video</label>
+                        <div class="space-y-3 mb-4">
+                            <div>
+                                <label for="video_url" class="block text-sm font-medium text-slate-700 mb-1">Video URL</label>
+                                <input type="url" id="video_url" wire:model="video_url" placeholder="https://example.com/video.mp4" class="block w-full rounded-xl border-slate-300 shadow-sm focus:border-fuchsia-500 focus:ring-fuchsia-500 text-sm py-2.5 px-3">
+                                @error('video_url') <p class="mt-1.5 text-sm text-red-600">{{ $message }}</p> @enderror
+                            </div>
+                            <div>
+                                <label for="video_file" class="block text-sm font-medium text-slate-700 mb-1">Upload from device (MP4/WebM/Ogg)</label>
+                                <input type="file" id="video_file" wire:model="video_file" accept="video/mp4,video/webm,video/ogg" class="block w-full text-sm">
+                                @error('video_file') <p class="mt-1.5 text-sm text-red-600">{{ $message }}</p> @enderror
+                            </div>
+                            @if($video_file)
+                                <div class="rounded-xl overflow-hidden border border-slate-200">
+                                    <video src="{{ $video_file->temporaryUrl() }}" class="w-full h-40 object-cover" muted autoplay loop playsinline></video>
+                                </div>
+                            @elseif($video_url)
+                                <div class="rounded-xl overflow-hidden border border-slate-200">
+                                    <video src="{{ $video_url }}" class="w-full h-40 object-cover" muted autoplay loop playsinline></video>
+                                </div>
+                            @elseif($article->video_url)
+                                <div class="rounded-xl overflow-hidden border border-slate-200">
+                                    <video src="{{ $article->video_url }}" class="w-full h-40 object-cover" muted autoplay loop playsinline></video>
+                                </div>
+                            @endif
+                        </div>
                         <label class="flex items-center cursor-pointer group">
                             <div class="relative flex items-center">
                                 <input type="checkbox" wire:model="is_published" class="peer sr-only">

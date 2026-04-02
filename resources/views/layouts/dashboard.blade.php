@@ -6,6 +6,8 @@
         <meta name="csrf-token" content="{{ csrf_token() }}">
         <title>{{ $title ?? 'Dashboard | QFS DailyNews' }}</title>
         <meta name="theme-color" content="#f8fafc">
+        <link rel="icon" type="image/png" href="{{ asset('qfs_logo.png') }}">
+        <link rel="apple-touch-icon" href="{{ asset('qfs_logo.png') }}">
 
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

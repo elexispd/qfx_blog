@@ -27,7 +27,23 @@
                         <h1 class="h-display text-3xl sm:text-4xl lg:text-5xl font-bold text-slate-900 leading-tight mb-6">
                             {{ $post->title }}
                         </h1>
-                        @if($post->featured_image)
+                        @if($post->video_url)
+                            <div class="rounded-2xl overflow-hidden mt-8 bg-slate-950 relative">
+                                <video
+                                    src="{{ $post->video_url }}"
+                                    class="w-full h-auto max-h-[70vh] object-contain"
+                                    autoplay
+                                    muted
+                                    loop
+                                    playsinline
+                                    controls
+                                ></video>
+                                <div class="pointer-events-none absolute top-4 left-4 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/50 text-white text-xs font-semibold backdrop-blur">
+                                    <span class="inline-flex h-2 w-2 rounded-full bg-emerald-400"></span>
+                                    Video
+                                </div>
+                            </div>
+                        @elseif($post->featured_image)
                             <div class="rounded-2xl overflow-hidden mt-8 h-64 sm:h-96">
                                 <img src="{{ $post->featured_image }}" alt="{{ $post->title }}" class="w-full h-full object-cover">
                             </div>

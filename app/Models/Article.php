@@ -12,6 +12,7 @@ class Article extends Model
         'excerpt',
         'content',
         'featured_image',
+        'video_url',
         'category_id',
         'author_id',
         'is_published',

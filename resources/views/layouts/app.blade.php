@@ -6,10 +6,14 @@
         <meta name="csrf-token" content="{{ csrf_token() }}">
         <title>{{ $title ?? 'QFS DailyNews | Quantum Finance System' }}</title>
         <meta name="theme-color" content="#f6f7fb">
+        <link rel="icon" type="image/png" href="{{ asset('qfs_logo.png') }}">
+        <link rel="apple-touch-icon" href="{{ asset('qfs_logo.png') }}">
 
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
         <link rel="preconnect" href="https://images.unsplash.com" crossorigin>
+        <link rel="preconnect" href="https://translate.googleapis.com" crossorigin>
+        <link rel="preconnect" href="https://translate.google.com" crossorigin>
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 
         @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -224,7 +228,7 @@
             </div>
         </footer>
 
-        <div id="google_translate_element" style="display: none;"></div>
+        <div id="google_translate_element" style="position: absolute; left: -9999px; top: 0; height: 0; overflow: hidden;"></div>
 
         <!-- Custom Professional Language Selector -->
         <div class="fixed bottom-6 right-6 z-50">
@@ -286,7 +290,8 @@
 
         <script type="text/javascript">
             let translateLoaded = false;
-            
+            let pendingTranslateLang = null;
+
             function googleTranslateElementInit() {
                 new google.translate.TranslateElement({
                     pageLanguage: 'en',
@@ -294,85 +299,148 @@
                     autoDisplay: false,
                     multilanguagePage: true
                 }, 'google_translate_element');
+
+                const cookie = getCookie('googtrans');
+                const cookieLang = cookie ? cookie.split('/').pop() : null;
+                const langToApply = pendingTranslateLang ?? cookieLang;
+                if (langToApply && langToApply !== 'en') {
+                    ensureTranslateReady((combo) => {
+                        combo.value = langToApply;
+                        combo.dispatchEvent(new Event('input', { bubbles: true, cancelable: true }));
+                        combo.dispatchEvent(new Event('change', { bubbles: true, cancelable: true }));
+                        combo.dispatchEvent(new Event('click', { bubbles: true, cancelable: true }));
+                    });
+                }
             }
 
-            // Custom language selector logic
-            document.addEventListener('DOMContentLoaded', () => {
-                const langOptions = document.querySelectorAll('#lang-options button');
+            const supportedTranslateLanguages = ['en', 'es', 'fr', 'de', 'zh-CN', 'ar'];
+
+            function loadTranslateScript() {
+                if (translateLoaded) return;
+                translateLoaded = true;
+                const script = document.createElement('script');
+                script.src = 'https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';
+                script.async = true;
+                script.onerror = () => {
+                    translateLoaded = false;
+                };
+                document.body.appendChild(script);
+            }
+
+            function getCookie(name) {
+                const value = `; ${document.cookie}`;
+                const parts = value.split(`; ${name}=`);
+                if (parts.length === 2) return parts.pop().split(';').shift();
+                return null;
+            }
+
+            function setTranslateCookie(langCode) {
+                document.cookie = `googtrans=/en/${langCode}; path=/;`;
+                document.cookie = `googtrans=/en/${langCode}; path=/; domain=${window.location.hostname}`;
+            }
+
+            function detectDeviceLanguage() {
+                const nav = (navigator.languages && navigator.languages.length ? navigator.languages[0] : navigator.language || 'en') || 'en';
+                const code = String(nav).toLowerCase();
+                if (supportedTranslateLanguages.includes(code)) return code;
+                if (code.startsWith('en')) return 'en';
+                if (code.startsWith('es')) return 'es';
+                if (code.startsWith('fr')) return 'fr';
+                if (code.startsWith('de')) return 'de';
+                if (code.startsWith('zh')) return 'zh-CN';
+                if (code.startsWith('ar')) return 'ar';
+                return 'en';
+            }
+
+            function ensureTranslateReady(fn) {
+                const ready = () => {
+                    const combo = document.querySelector('select.goog-te-combo');
+                    if (!combo) return false;
+                    fn(combo);
+                    return true;
+                };
+
+                if (ready()) return;
+
+                const start = performance.now();
+                const tick = () => {
+                    if (ready()) return;
+                    if (performance.now() - start > 10000) return;
+                    requestAnimationFrame(tick);
+                };
+
+                const mo = new MutationObserver(() => {
+                    if (ready()) mo.disconnect();
+                });
+                mo.observe(document.documentElement, { childList: true, subtree: true });
+                tick();
+            }
+
+            function applyTranslation(langCode) {
+                if (!langCode) return;
+                pendingTranslateLang = langCode;
+                setTranslateCookie(langCode);
+                loadTranslateScript();
+                ensureTranslateReady((combo) => {
+                    combo.value = langCode;
+                    combo.dispatchEvent(new Event('input', { bubbles: true, cancelable: true }));
+                    combo.dispatchEvent(new Event('change', { bubbles: true, cancelable: true }));
+                    combo.dispatchEvent(new Event('click', { bubbles: true, cancelable: true }));
+                });
+            }
+
+            function initLanguageSelector() {
                 const currentLangBtn = document.getElementById('current-lang-btn');
+                if (!currentLangBtn) return;
+                if (currentLangBtn.dataset.translateBound === 'true') return;
+                currentLangBtn.dataset.translateBound = 'true';
+
+                const langOptions = document.querySelectorAll('#lang-options button');
                 const currentLangFlag = document.getElementById('current-lang-flag');
                 const currentLangName = document.getElementById('current-lang-name');
 
-                // Load Google Translate script only when language selector is clicked
-                const loadTranslateScript = () => {
-                    if (translateLoaded) return;
-                    translateLoaded = true;
-                    const script = document.createElement('script');
-                    script.src = '//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';
-                    script.async = true;
-                    document.body.appendChild(script);
+                const updateCustomUiFromCode = (langCode) => {
+                    const option = document.querySelector(`#lang-options button[data-lang="${langCode}"]`);
+                    if (!option) return;
+                    if (currentLangName) currentLangName.textContent = option.querySelector('span')?.textContent ?? 'English';
+                    if (currentLangFlag) currentLangFlag.src = option.querySelector('img')?.src ?? currentLangFlag.src;
                 };
 
                 currentLangBtn.addEventListener('click', loadTranslateScript, { once: true });
-
-                // Check cookies for saved language
-                const getCookie = (name) => {
-                    const value = `; ${document.cookie}`;
-                    const parts = value.split(`; ${name}=`);
-                    if (parts.length === 2) return parts.pop().split(';').shift();
-                    return null;
-                };
+                currentLangBtn.addEventListener('pointerenter', loadTranslateScript, { once: true });
 
                 const savedLangCookie = getCookie('googtrans');
                 if (savedLangCookie) {
                     const savedLangCode = savedLangCookie.split('/').pop();
-                    const activeOption = document.querySelector(`#lang-options button[data-lang="${savedLangCode}"]`);
-                    if (activeOption) {
-                        currentLangName.textContent = activeOption.querySelector('span').textContent;
-                        currentLangFlag.src = activeOption.querySelector('img').src;
+                    updateCustomUiFromCode(savedLangCode);
+                    if (savedLangCode && savedLangCode !== 'en') applyTranslation(savedLangCode);
+                } else {
+                    const detected = detectDeviceLanguage();
+                    if (detected !== 'en') {
+                        updateCustomUiFromCode(detected);
+                        applyTranslation(detected);
                     }
                 }
 
-                langOptions.forEach(button => {
+                langOptions.forEach((button) => {
                     button.addEventListener('click', (e) => {
                         e.preventDefault();
-                        loadTranslateScript();
-                        
                         const langCode = button.getAttribute('data-lang');
-                        const langName = button.querySelector('span').textContent;
-                        const flagSrc = button.querySelector('img').src;
+                        if (!langCode) return;
 
-                        // Update custom UI
-                        currentLangName.textContent = langName;
-                        currentLangFlag.src = flagSrc;
+                        if (currentLangName) currentLangName.textContent = button.querySelector('span')?.textContent ?? 'English';
+                        if (currentLangFlag) currentLangFlag.src = button.querySelector('img')?.src ?? currentLangFlag.src;
 
-                        // Function to trigger Google Translate safely
-                        const triggerTranslation = (code) => {
-                            const gtCombo = document.querySelector('select.goog-te-combo');
-                            if (gtCombo) {
-                                gtCombo.value = code;
-                                // React/Vue often intercept events, dispatch multiple types to ensure native HTML select reacts
-                                gtCombo.dispatchEvent(new Event('change', { bubbles: true, cancelable: true }));
-                                gtCombo.dispatchEvent(new Event('click', { bubbles: true, cancelable: true }));
-                            } else {
-                                // If combo box isn't ready yet, set cookie and reload
-                                document.cookie = `googtrans=/en/${code}; path=/;`;
-                                document.cookie = `googtrans=/en/${code}; path=/; domain=${window.location.hostname}`;
-                                window.location.reload();
-                            }
-                        };
-
-                        triggerTranslation(langCode);
-
-                        // Set cookie aggressively to handle various domains
-                        document.cookie = `googtrans=/en/${langCode}; path=/;`;
-                        document.cookie = `googtrans=/en/${langCode}; path=/; domain=${window.location.hostname}`;
+                        applyTranslation(langCode);
                     });
                 });
-            });
+            }
+
+            document.addEventListener('DOMContentLoaded', initLanguageSelector);
 
             // Handle active nav state dynamically for Livewire navigation
             document.addEventListener('livewire:navigated', () => {
+                initLanguageSelector();
                 const currentPath = window.location.pathname;
 
                 // Desktop nav links

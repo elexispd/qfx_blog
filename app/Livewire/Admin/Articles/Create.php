@@ -25,6 +25,10 @@ class Create extends Component
 
     public $featured_image_file;
 
+    public $video_url;
+
+    public $video_file;
+
     public $is_published = false;
 
     public function updatedTitle()
@@ -41,6 +45,8 @@ class Create extends Component
             'category_id' => 'nullable|exists:categories,id',
             'featured_image' => 'nullable|url|max:2048',
             'featured_image_file' => 'nullable|image|max:2048',
+            'video_url' => 'nullable|url|max:2048',
+            'video_file' => 'nullable|file|mimes:mp4,webm,ogg|max:51200',
         ]);
 
         $imageUrl = null;
@@ -51,12 +57,21 @@ class Create extends Component
             $imageUrl = $this->featured_image;
         }
 
+        $videoUrl = null;
+        if ($this->video_file) {
+            $path = $this->video_file->store('articles/videos', 'public');
+            $videoUrl = Storage::url($path);
+        } else {
+            $videoUrl = $this->video_url;
+        }
+
         Article::create([
             'title' => $this->title,
             'slug' => $this->slug,
             'content' => $this->content,
             'category_id' => $this->category_id,
             'featured_image' => $imageUrl,
+            'video_url' => $videoUrl,
             'is_published' => $this->is_published,
             'published_at' => $this->is_published ? now() : null,
             'author_id' => auth()->id() ?? 1, // Fallback if no auth
