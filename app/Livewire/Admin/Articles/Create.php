@@ -31,6 +31,15 @@ class Create extends Component
 
     public $is_published = false;
 
+    public $reads_count = 0;
+
+    public $custom_date;
+
+    public function mount()
+    {
+        $this->custom_date = now()->format('Y-m-d\TH:i');
+    }
+
     public function updatedTitle()
     {
         $this->slug = Str::slug($this->title);
@@ -47,6 +56,8 @@ class Create extends Component
             'featured_image_file' => 'nullable|image|max:2048',
             'video_url' => 'nullable|url|max:2048',
             'video_file' => 'nullable|file|mimes:mp4,webm,ogg|max:51200',
+            'reads_count' => 'nullable|integer|min:0',
+            'custom_date' => 'nullable|date',
         ]);
 
         $imageUrl = null;
@@ -65,6 +76,8 @@ class Create extends Component
             $videoUrl = $this->video_url;
         }
 
+        $date = $this->custom_date ?: now();
+
         Article::create([
             'title' => $this->title,
             'slug' => $this->slug,
@@ -73,8 +86,11 @@ class Create extends Component
             'featured_image' => $imageUrl,
             'video_url' => $videoUrl,
             'is_published' => $this->is_published,
-            'published_at' => $this->is_published ? now() : null,
+            'published_at' => $this->is_published ? $date : null,
             'author_id' => auth()->id() ?? 1, // Fallback if no auth
+            'reads_count' => $this->reads_count ?: 0,
+            'created_at' => $date,
+            'updated_at' => $date,
         ]);
 
         session()->flash('message', 'Article successfully saved.');

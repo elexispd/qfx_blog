@@ -7,6 +7,7 @@ use App\Livewire\Admin\Articles\Edit;
 use App\Livewire\Admin\Articles\Index;
 use App\Livewire\Admin\Newsletters\Broadcast;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Artisan;
 
 Route::get('/', [PageController::class, 'home'])->name('home');
 Route::get('/about', [PageController::class, 'about'])->name('about');
@@ -35,4 +36,34 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
 
     Route::get('/categories', App\Livewire\Admin\Categories\Index::class)->name('categories.index');
     Route::get('/contacts', App\Livewire\Admin\Contacts\Index::class)->name('contacts.index');
+});
+
+
+
+Route::get('/clearconfig', function () {
+    try {
+        Artisan::call('config:clear');
+        Artisan::call('cache:clear');
+        Artisan::call('view:clear');
+        Artisan::call('route:clear');
+        
+        // Skip storage:link if it fails (already exists or exec disabled)
+        try {
+            if (!file_exists(public_path('storage'))) {
+                Artisan::call('storage:link');
+            }
+        } catch (\Exception $e) {
+            // Ignore storage link errors
+        }
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Config, cache, views, and routes cleared successfully'
+        ]);
+    } catch (\Exception $e) {
+        return response()->json([
+            'status' => false,
+            'message' => 'Error: ' . $e->getMessage()
+        ], 500);
+    }
 });

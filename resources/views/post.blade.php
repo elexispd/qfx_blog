@@ -23,6 +23,16 @@
                             </span>
                             <span>•</span>
                             <span>5 min read</span>
+                            @if($post->reads_count > 0)
+                                <span>•</span>
+                                <span class="inline-flex items-center gap-1.5 bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                    </svg>
+                                    {{ number_format($post->reads_count) }} {{ Str::plural('read', $post->reads_count) }}
+                                </span>
+                            @endif
                         </div>
                         <h1 class="h-display text-3xl sm:text-4xl lg:text-5xl font-bold text-slate-900 leading-tight mb-6">
                             {{ $post->title }}
@@ -54,7 +64,7 @@
                         {!! $post->content !!}
                     </div>
                 </article>
-                
+
                 <div class="mt-8 flex justify-between items-center border-t border-slate-200 pt-8">
                     <a href="{{ route('blog') }}" class="inline-flex items-center text-sm font-semibold text-slate-900 hover:text-[color:var(--color-accent)] transition-colors" wire:navigate>
                         <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>

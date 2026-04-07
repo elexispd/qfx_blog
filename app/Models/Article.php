@@ -16,11 +16,15 @@ class Article extends Model
         'category_id',
         'author_id',
         'is_published',
+        'reads_count',
         'published_at',
+        'created_at',
+        'updated_at',
     ];
 
     protected $casts = [
         'is_published' => 'boolean',
+        'reads_count' => 'integer',
         'published_at' => 'datetime',
     ];
 
@@ -32,5 +36,10 @@ class Article extends Model
     public function author()
     {
         return $this->belongsTo(User::class, 'author_id');
+    }
+
+    public function views()
+    {
+        return $this->hasMany(ArticleView::class);
     }
 }

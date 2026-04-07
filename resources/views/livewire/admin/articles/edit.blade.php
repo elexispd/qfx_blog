@@ -83,6 +83,21 @@
                         @error('category_id') <p class="mt-1.5 text-sm text-red-600">{{ $message }}</p> @enderror
                     </div>
 
+                    <!-- Reads Count -->
+                    <div>
+                        <label for="reads_count" class="block text-sm font-medium text-slate-700 mb-2">Manual Read Count</label>
+                        <input type="number" id="reads_count" wire:model="reads_count" min="0" class="block w-full rounded-xl border-slate-300 shadow-sm focus:border-fuchsia-500 focus:ring-fuchsia-500 text-sm py-2.5 px-3" placeholder="0">
+                        @error('reads_count') <p class="mt-1.5 text-sm text-red-600">{{ $message }}</p> @enderror
+                    </div>
+
+                    <!-- Manual Date -->
+                    <div>
+                        <label for="custom_date" class="block text-sm font-medium text-slate-700 mb-2">Article Date</label>
+                        <input type="datetime-local" id="custom_date" wire:model="custom_date" class="block w-full rounded-xl border-slate-300 shadow-sm focus:border-fuchsia-500 focus:ring-fuchsia-500 text-sm py-2.5 px-3">
+                        <p class="mt-1 text-[10px] text-slate-500 italic">This date will be used for creation, updates, and publication.</p>
+                        @error('custom_date') <p class="mt-1.5 text-sm text-red-600">{{ $message }}</p> @enderror
+                    </div>
+
                     <!-- Publish Status -->
                     <div class="pt-4 border-t border-slate-100">
                         <label class="block text-sm font-bold text-slate-900 mb-3 uppercase tracking-wider">Featured Image</label>

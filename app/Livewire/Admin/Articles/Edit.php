@@ -33,6 +33,10 @@ class Edit extends Component
 
     public $is_published = false;
 
+    public $reads_count = 0;
+
+    public $custom_date;
+
     public function mount(Article $article)
     {
         $this->article = $article;
@@ -43,6 +47,8 @@ class Edit extends Component
         $this->featured_image = $article->featured_image;
         $this->video_url = $article->video_url;
         $this->is_published = $article->is_published;
+        $this->reads_count = $article->reads_count;
+        $this->custom_date = $article->created_at->format('Y-m-d\TH:i');
     }
 
     public function updatedTitle()
@@ -61,6 +67,8 @@ class Edit extends Component
             'featured_image_file' => 'nullable|image|max:2048',
             'video_url' => 'nullable|url|max:2048',
             'video_file' => 'nullable|file|mimes:mp4,webm,ogg|max:51200',
+            'reads_count' => 'nullable|integer|min:0',
+            'custom_date' => 'nullable|date',
         ]);
 
         $imageUrl = $this->featured_image;
@@ -75,6 +83,8 @@ class Edit extends Component
             $videoUrl = Storage::url($path);
         }
 
+        $date = $this->custom_date ?: $this->article->created_at;
+
         $this->article->update([
             'title' => $this->title,
             'slug' => $this->slug,
@@ -83,7 +93,10 @@ class Edit extends Component
             'featured_image' => $imageUrl,
             'video_url' => $videoUrl,
             'is_published' => $this->is_published,
-            'published_at' => $this->is_published && ! $this->article->published_at ? now() : $this->article->published_at,
+            'published_at' => $this->is_published ? $date : null,
+            'reads_count' => $this->reads_count ?: 0,
+            'created_at' => $date,
+            'updated_at' => $date,
         ]);
 
         session()->flash('message', 'Article successfully updated.');

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Article;
+use App\Models\ArticleView;
 use App\Models\Category;
 use App\Models\Subscriber;
 use Illuminate\Http\Request;
@@ -88,13 +89,27 @@ class PageController extends Controller
     }
 
     #[Get('/blog/{slug}', name: 'post.show')]
-    public function post(string $slug)
+    public function post(Request $request, string $slug)
     {
         $post = Article::where('slug', $slug)
             ->where('is_published', true)
             ->whereNotNull('published_at')
             ->where('published_at', '<=', now())
             ->firstOrFail();
+
+        // Unique view tracking by IP
+        $ip = $request->ip();
+        $viewed = ArticleView::where('article_id', $post->id)
+            ->where('ip_address', $ip)
+            ->exists();
+
+        if (! $viewed) {
+            $post->increment('reads_count');
+            ArticleView::create([
+                'article_id' => $post->id,
+                'ip_address' => $ip,
+            ]);
+        }
 
         return view('post', compact('post'));
     }
